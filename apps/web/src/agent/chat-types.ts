@@ -72,10 +72,3 @@ export function displayText(item: ClaudeItem): string {
   return trimmed.endsWith(NOTHING_CHANGED) ? trimmed.slice(0, -NOTHING_CHANGED.length).trimEnd() : item.text;
 }
 
-/** Paragraphs split on blank lines. */
-export function paragraphs(text: string): string[] {
-  return text
-    .split(/\n\s*\n/)
-    .map((p) => p.trim())
-    .filter((p) => p !== '');
-}
