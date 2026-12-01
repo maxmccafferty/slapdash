@@ -64,6 +64,17 @@ describe('chat: talking', () => {
     expect(screen.getByTestId('chat-announcer')).toHaveTextContent('Claude: Hi. What size?');
   });
 
+  it('renders a markdown reply and announces it without markdown symbols', async () => {
+    await setupChat({ steps: [say('**Walls** are up.\n\n- Door\n- Window')] });
+    await sendText('Build walls');
+    const message = screen.getAllByTestId('claude-message').at(-1)!;
+    expect(within(message).getByText('Walls').tagName).toBe('STRONG');
+    expect(within(message).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Door', 'Window']);
+    const announced = screen.getByTestId('chat-announcer').textContent!;
+    expect(announced).toMatch(/^Claude: Walls are up\.\s+Door\s+Window$/);
+    expect(announced).not.toContain('*');
+  });
+
   it('shows Working… while Claude runs tools', async () => {
     let release!: () => void;
     const gate = new Promise<void>((resolve) => (release = resolve));

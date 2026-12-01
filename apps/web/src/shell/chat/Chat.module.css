@@ -322,3 +322,130 @@
 .unconfirmed {
   color: var(--color-muted);
 }
+
+/* Claude's markdown: the chat's own type, not a document's. Headings are body-sized and
+   code is Geist on the unit fill (the design system has one typeface). */
+.markdown {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-self: stretch;
+  min-width: 0;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  font-weight: var(--type-body-weight);
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+.markdown:empty {
+  display: none;
+}
+
+.markdown strong,
+.md-heading {
+  font-weight: var(--type-heading-weight);
+}
+
+.md-heading {
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  color: var(--color-ink);
+}
+
+.markdown ul,
+.markdown ol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.markdown li > ul,
+.markdown li > ol {
+  margin-top: var(--space-1);
+}
+
+/* Loose list items wrap their text in paragraphs: keep them inline-sized. */
+.markdown li > .text {
+  display: inline;
+}
+
+.markdown blockquote {
+  margin: 0;
+  padding-left: var(--space-3);
+  border-left: var(--space-1) solid var(--color-key-line);
+  color: var(--color-ink-soft);
+}
+
+.markdown blockquote .text {
+  color: inherit;
+}
+
+.markdown a {
+  color: var(--color-ink);
+  text-decoration: underline;
+}
+
+.markdown code {
+  padding: 0 var(--space-1);
+  font-family: inherit;
+  font-size: inherit;
+  background: var(--color-unit);
+  border-radius: var(--radius-key);
+}
+
+.markdown pre {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  overflow-x: auto;
+  font-family: inherit;
+  font-size: var(--type-list-size);
+  line-height: var(--type-list-line);
+  white-space: pre;
+  overflow-wrap: normal;
+  background: var(--color-unit);
+  border: 1px solid var(--color-key-line);
+  border-radius: var(--radius-field);
+}
+
+.markdown pre code {
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+}
+
+.md-table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.markdown table {
+  border-collapse: collapse;
+  font-size: var(--type-list-size);
+  line-height: var(--type-list-line);
+  overflow-wrap: normal;
+}
+
+.markdown th,
+.markdown td {
+  padding: var(--space-1) var(--space-2);
+  text-align: left;
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.markdown th {
+  font-weight: var(--type-heading-weight);
+}
+
+.markdown del {
+  color: var(--color-muted);
+}
+
+.markdown hr {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--color-hairline);
+}

@@ -1,7 +1,7 @@
 import { createLocalBackend } from '@slapdash/storage/local';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
-import { displayText, emptyClaudeItem, paragraphs, type ChatItem, type ClaudeItem } from '../../src/agent/chat-types.ts';
+import { displayText, emptyClaudeItem, type ChatItem, type ClaudeItem } from '../../src/agent/chat-types.ts';
 import { fetchKeyholeStatus } from '../../src/agent/keyhole-status.ts';
 import { createPhotoStore } from '../../src/agent/photos.ts';
 import { formatResetDate, warningNote } from '../../src/agent/chat-controller.ts';
@@ -48,10 +48,6 @@ describe('chat store updaters', () => {
 
   it('addNote appends a muted note', () => {
     expect(addNote([], 'Stopped.')).toMatchObject([{ kind: 'note', tone: 'muted', text: 'Stopped.' }]);
-  });
-
-  it('paragraphs split on blank lines', () => {
-    expect(paragraphs('One.\n\n\nTwo\nlines.\n')).toEqual(['One.', 'Two\nlines.']);
   });
 });
 

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { displayText, type ChatItem } from '../../agent/chat-types.ts';
+import { stripMarkdown } from '../../agent/plain-text.ts';
 import { isContextPart } from '../../renderer/bounds.ts';
 import { useChatStore } from '../../state/chat-store.ts';
 import { useModelStore } from '../../state/model-store.ts';
@@ -83,7 +84,7 @@ export function Transcript() {
   useEffect(() => {
     if (!finished || finished.id === seen.current) return;
     seen.current = finished.id;
-    setAnnouncement(`Claude: ${displayText(finished)}`);
+    setAnnouncement(`Claude: ${stripMarkdown(displayText(finished))}`);
   }, [finished]);
 
   const empty = items.length === 0 && (connection === 'ready' || connection === 'checking');
