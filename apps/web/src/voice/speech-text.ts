@@ -3,6 +3,8 @@
  * symbols). Pure.
  */
 
+import { stripMarkdown } from '../agent/plain-text.ts';
+
 const FEET = `(?:′|')`;
 const INCHES = `(?:″|"|'')`;
 const NUM = `\\d+(?:\\.\\d+)?`;
@@ -55,11 +57,7 @@ export function speechText(text: string): string {
   out = out.replace(/(\d)\s*[×x]\s*(?=\d)/g, '$1 by ');
 
   // Markdown: headings, list bullets, emphasis and code markers.
-  out = out
-    .replace(/^\s{0,3}#{1,6}\s+/gm, '')
-    .replace(/^\s*(?:[-*+]|\d+\.)\s+/gm, '')
-    .replace(/\*\*|__|`+/g, '')
-    .replace(/(^|\s)\*(\S[^*]*?)\*(?=\s|$|[.,;:!?])/g, '$1$2');
+  out = stripMarkdown(out);
 
   return out.replace(/\s+/g, ' ').trim();
 }
