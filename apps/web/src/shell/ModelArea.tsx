@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import type { Project } from '@slapdash/core';
+import { Icon } from '../components/Icon.tsx';
 import { SheetView } from '../drawing/SheetView.tsx';
 import { frameStats, useRendererStore } from '../renderer/renderer-store.ts';
 import { useModelStore } from '../state/model-store.ts';
@@ -71,6 +72,20 @@ function PerfReadout() {
   );
 }
 
+/**
+ * Reset view, above the zoom readout: the camera (or the 2D sheet) eases back to the view the
+ * project opened with, at 100%. Quiet, like the readout.
+ */
+function ResetViewButton() {
+  const resetView = useShellStore((s) => s.resetView);
+  return (
+    <button type="button" className={styles.reset} onClick={resetView}>
+      <Icon name="reset" />
+      <span>Reset view</span>
+    </button>
+  );
+}
+
 /** The flat dot-grid floor. Labelled when it stands in for the model; decorative while loading. */
 function CssFloor({ label }: { label?: string }) {
   return label ? <div className={styles.floor} role="img" aria-label={label} /> : <div className={styles.floor} aria-hidden="true" />;
@@ -112,10 +127,13 @@ export function ModelArea({ zoomPercent, readout = true }: { zoomPercent: number
       )}
       {view === '2d' && <SheetView />}
       {readout && (
-        <p className={styles.readout} data-testid="zoom-readout">
-          <span>scroll to zoom</span>
-          <span>{zoomPercent}%</span>
-        </p>
+        <div className={styles.corner}>
+          <ResetViewButton />
+          <p className={styles.readout} data-testid="zoom-readout">
+            <span>scroll to zoom</span>
+            <span>{zoomPercent}%</span>
+          </p>
+        </div>
       )}
       {perf && <PerfReadout />}
     </div>

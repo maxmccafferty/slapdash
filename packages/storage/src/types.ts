@@ -11,6 +11,12 @@ export interface ProjectMeta {
   name: string;
   /** False until the user saves with a name. A fresh site is "New project" and unnamed. */
   named: boolean;
+  /**
+   * True once the user has pressed Save on it; false for a project only ever autosaved.
+   * Missing on projects stored before this existed: treat those as saved by hand
+   * (`isSavedByHand`), so New's Discard never deletes them.
+   */
+  savedByHand?: boolean;
   /** ms since epoch. */
   createdAt: number;
   /** ms since epoch. Set by the caller (the session), not by the store. */

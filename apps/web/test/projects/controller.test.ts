@@ -316,3 +316,74 @@ describe('the projects controller with cloud sync (hosted copy)', () => {
     expect(useProjectsStore.getState().sync).toBeNull();
   });
 });
+
+describe('New (the toolbar key)', () => {
+  const slab = (c: ProjectsController) =>
+    expect(c.current!.bus.execute('pour_slab', { from: { x: 0, z: 0 }, to: { x: '10ft', z: '12ft' } }).ok).toBe(true);
+
+  it('an empty project gives way at once and is not left in Projects', async () => {
+    const { controller, backend } = setup();
+    await controller.start('');
+    // Stored but empty (a rename autosaved it).
+    expect(controller.current!.bus.execute('rename_project', { name: 'Blank' }).ok).toBe(true);
+    await controller.current!.flush();
+    const emptyId = controller.current!.id;
+    expect(controller.shouldAskBeforeNew()).toBe(false);
+    await controller.newProject({ previous: 'auto' });
+    expect(controller.current!.id).not.toBe(emptyId);
+    expect(await backend.store.load(emptyId)).toBeNull();
+    expect(useProjectsStore.getState().projects).toEqual([]);
+  });
+
+  it('a project never saved by hand asks; Discard deletes it from the store', async () => {
+    const { controller, backend } = setup();
+    await controller.start('');
+    slab(controller);
+    await controller.current!.flush();
+    const id = controller.current!.id;
+    expect(controller.shouldAskBeforeNew()).toBe(true);
+    await controller.newProject({ previous: 'discard' });
+    expect(controller.current!.id).not.toBe(id);
+    expect(partCount()).toBe(0);
+    expect(await backend.store.load(id)).toBeNull();
+    expect((await backend.store.list()).map((p) => p.id)).not.toContain(id);
+  });
+
+  it('Save then New keeps it, with its latest state', async () => {
+    const { controller, backend } = setup();
+    await controller.start('');
+    slab(controller);
+    const id = controller.current!.id;
+    expect(await controller.save()).toBe(true);
+    await controller.newProject({ previous: 'keep' });
+    expect(controller.current!.id).not.toBe(id);
+    expect((await backend.store.load(id))?.meta.savedByHand).toBe(true);
+  });
+
+  it('a project saved by hand before: no prompt, kept with its latest autosaved edits', async () => {
+    const { controller, backend } = setup();
+    await controller.start('');
+    slab(controller);
+    await controller.save();
+    const id = controller.current!.id;
+    expect(controller.current!.bus.execute('rename_project', { name: 'Later name' }).ok).toBe(true);
+    expect(controller.shouldAskBeforeNew()).toBe(false);
+    // Even an explicit discard never deletes a project saved by hand.
+    await controller.newProject({ previous: 'auto' });
+    expect(controller.current!.id).not.toBe(id);
+    expect((await backend.store.load(id))?.meta.name).toBe('Later name');
+  });
+
+  it('does nothing while a Claude turn is running', async () => {
+    let busy = true;
+    const { controller } = setup({ isBusy: () => busy });
+    await controller.start('');
+    slab(controller);
+    const id = controller.current!.id;
+    await controller.newProject({ previous: 'discard' });
+    expect(controller.current!.id).toBe(id);
+    busy = false;
+    await controller.newProject({ previous: 'discard' });
+    expect(controller.current!.id).not.toBe(id);
+  });
+});

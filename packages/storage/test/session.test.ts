@@ -191,7 +191,9 @@ describe('ProjectSession', () => {
     const copy = await b.store.load('imported-1');
     const { id: _a, ...origBody } = original!;
     const { id: _b, ...copyBody } = copy!;
-    expect(copyBody).toEqual(origBody);
+    // Saved by hand is this device's bookkeeping, not part of the file.
+    const { savedByHand: _flag, ...origMeta } = origBody.meta;
+    expect(copyBody).toEqual({ ...origBody, meta: origMeta });
 
     const origFiles = await Promise.all((await a.store.files.list(s.id)).map((f) => a.store.files.get(s.id, f.id)));
     const copyFiles = await Promise.all((await b.store.files.list('imported-1')).map((f) => b.store.files.get('imported-1', f.id)));
@@ -403,5 +405,69 @@ describe('ProjectSession', () => {
     expect(await b.store.files.list(s.id)).toHaveLength(1);
     await s.close();
     expect(await s.setThumbnail(png)).toBe(false);
+  });
+});
+
+describe('saved by hand, and Discard', () => {
+  it('a fresh project is not saved by hand until Save; autosaves leave it so; the flag survives a reload', async () => {
+    const factory = new IDBFactory();
+    const b = backendOn(factory);
+    const s = ProjectSession.newProject(deps(b));
+    expect(s.isSavedByHand).toBe(false);
+    buildWall(s);
+    await s.flush();
+    expect(s.isPersisted).toBe(true);
+    expect(s.isSavedByHand).toBe(false);
+    expect((await b.store.load(s.id))?.meta.savedByHand).toBe(false);
+    expect((await s.save({ name: 'Shed' })).ok).toBe(true);
+    expect(s.isSavedByHand).toBe(true);
+    await s.close();
+    const again = await ProjectSession.openById(s.id, deps(backendOn(factory)));
+    expect(again.isSavedByHand).toBe(true);
+  });
+
+  it('a stored project from before the flag counts as saved by hand', async () => {
+    const b = backendOn(new IDBFactory());
+    const s = ProjectSession.newProject(deps(b));
+    buildWall(s);
+    await s.flush();
+    const record = (await b.store.load(s.id))!;
+    const { savedByHand: _flag, ...oldMeta } = record.meta;
+    await b.store.save({ ...record, meta: oldMeta });
+    const old = await ProjectSession.openById(s.id, deps(b));
+    expect(old.meta.savedByHand).toBeUndefined();
+    expect(old.isSavedByHand).toBe(true);
+  });
+
+  it('discard() deletes the project, its chat and its files from the store, and nothing is written back', async () => {
+    const b = backendOn(new IDBFactory());
+    const s = ProjectSession.newProject(deps(b, { debounceMs: 5 }));
+    buildWall(s);
+    s.appendChat({ role: 'user', content: 'Build a wall' });
+    await s.flush();
+    await s.setThumbnail(new Uint8Array([1, 2, 3]));
+    expect((await b.store.list()).map((p) => p.id)).toEqual([s.id]);
+    // An edit with an autosave pending: discarding must not let it write the record back.
+    expect(s.bus.execute('rename_project', { name: 'Gone' }).ok).toBe(true);
+    await s.discard();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(await b.store.list()).toEqual([]);
+    expect(await b.store.load(s.id)).toBeNull();
+    expect(await b.store.files.list(s.id)).toEqual([]);
+  });
+
+  it('discard() of a project that was never stored writes nothing', async () => {
+    const b = backendOn(new IDBFactory());
+    const s = ProjectSession.newProject(deps(b));
+    await s.discard();
+    expect(await b.store.list()).toEqual([]);
+  });
+
+  it('an exported file leaves the flag out, so an import of it counts as kept', async () => {
+    const b = backendOn(new IDBFactory());
+    const s = ProjectSession.newProject(deps(b));
+    buildWall(s);
+    const file = await s.exportFile();
+    expect(JSON.parse(file.text).meta).not.toHaveProperty('savedByHand');
   });
 });

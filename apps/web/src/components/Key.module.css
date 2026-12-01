@@ -54,6 +54,12 @@
   color: var(--color-ink);
 }
 
+/* Destructive (Discard): the label and icon in danger red, on the plain white key. */
+.danger {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
 .key:disabled {
   opacity: 0.35;
   pointer-events: none;

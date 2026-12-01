@@ -63,6 +63,11 @@ function canonical(value: unknown): unknown {
   return value;
 }
 
+function withoutSavedByHand<T extends { savedByHand?: boolean }>(meta: T): Omit<T, 'savedByHand'> {
+  const { savedByHand: _drop, ...rest } = meta;
+  return rest;
+}
+
 /**
  * Encode a project and its files. Deterministic: the same inputs (and clock) give
  * byte-identical text. Top-level fields come in a fixed order; nested keys are sorted.
@@ -77,7 +82,8 @@ export function encodeSlapdashFile(
     format: SLAPDASH_FORMAT,
     formatVersion: SLAPDASH_FORMAT_VERSION,
     exportedAt: (opts.now ?? Date.now)(),
-    meta: canonical(record.meta),
+    // Per-device bookkeeping, not part of the file: an imported copy counts as kept.
+    meta: canonical(withoutSavedByHand(record.meta)),
     project: canonical(record.project),
     history: canonical(record.history),
     chat: canonical(record.chat),

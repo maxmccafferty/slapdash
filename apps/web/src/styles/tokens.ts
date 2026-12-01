@@ -42,6 +42,7 @@ export const TOKEN_NAMES = [
   'color-key-dark',
   'color-signal',
   'color-signal-pressed',
+  'color-danger',
   'color-wood',
   'color-concrete',
   'color-stress-1',

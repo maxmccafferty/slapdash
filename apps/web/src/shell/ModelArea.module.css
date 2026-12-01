@@ -19,10 +19,44 @@
   transform: translate(-50%, -50%) rotateX(58deg) rotateZ(-38deg);
 }
 
-.readout {
+/* Bottom right: Reset view above the zoom readout, right-aligned. */
+.corner {
   position: absolute;
   right: var(--space-4);
   bottom: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
+/* Quiet: muted label text with an icon, ink on hover. */
+.reset {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) 0;
+  background: none;
+  border: none;
+  border-radius: var(--radius-key);
+  color: var(--color-muted);
+  font: inherit;
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line);
+  font-weight: var(--type-label-weight);
+  cursor: pointer;
+}
+
+.reset:hover {
+  color: var(--color-ink);
+}
+
+.reset:focus-visible {
+  outline: var(--size-focus-ring) solid var(--color-ink);
+  outline-offset: var(--size-focus-ring);
+}
+
+.readout {
   display: flex;
   gap: var(--space-3);
   font-size: var(--type-label-size);

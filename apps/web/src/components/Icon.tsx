@@ -17,6 +17,7 @@ import {
   Mic,
   Plus,
   Redo2,
+  RotateCcw,
   Square,
   TriangleAlert,
   Undo2,
@@ -49,6 +50,7 @@ const ICONS = {
   back: ChevronLeft,
   next: ChevronRight,
   passkey: KeyRound,
+  reset: RotateCcw,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;
