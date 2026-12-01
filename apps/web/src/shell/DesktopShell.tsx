@@ -6,7 +6,9 @@ import { Unit } from '../components/Unit.tsx';
 import { MaterialsPanel } from '../materials/MaterialsPanel.tsx';
 import { useFloorStops } from '../model/floor-stops.ts';
 import type { ProjectSummary } from '../placeholder.ts';
+import { NewProjectDialog } from '../projects/NewProjectDialog.tsx';
 import { ProjectsPanel } from '../projects/ProjectsPanel.tsx';
+import { useNewProject } from '../projects/useNewProject.ts';
 import { useShellStore } from '../state/shell-store.ts';
 import { BuildStepsPanel } from '../steps/BuildStepsPanel.tsx';
 import type { ShellActions } from './actions.ts';
@@ -33,6 +35,8 @@ export function DesktopShell({ project, actions }: ShellProps) {
   const materialsRef = useRef<HTMLButtonElement>(null);
   const stepsRef = useRef<HTMLButtonElement>(null);
   const loadRef = useRef<HTMLButtonElement>(null);
+  const newRef = useRef<HTMLButtonElement>(null);
+  const newKey = useNewProject();
 
   return (
     <div className={styles.shell} data-shell="desktop">
@@ -40,6 +44,7 @@ export function DesktopShell({ project, actions }: ShellProps) {
         <Logo />
         <div className={styles.units}>
           <Unit role="group" aria-label="File">
+            <Key ref={newRef} label="New" icon="plus" disabled={newKey.disabled} onClick={newKey.onNew} />
             <Key label="Save" icon="save" onClick={actions.onSave} />
             <Key ref={loadRef} label="Load" icon="load" latched={panel === 'projects'} onClick={actions.onLoad} />
           </Unit>
@@ -76,6 +81,7 @@ export function DesktopShell({ project, actions }: ShellProps) {
         {panel === 'materials' && <MaterialsPanel variant="desktop" triggerRef={materialsRef} />}
         {panel === 'steps' && <BuildStepsPanel variant="desktop" triggerRef={stepsRef} />}
         {panel === 'projects' && <ProjectsPanel variant="desktop" triggerRef={loadRef} />}
+        {panel === 'new-project' && <NewProjectDialog variant="desktop" triggerRef={newRef} />}
       </main>
       <ChatPanel className={styles.chat} />
     </div>

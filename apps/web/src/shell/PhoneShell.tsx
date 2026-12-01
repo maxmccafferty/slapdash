@@ -6,7 +6,9 @@ import { Popover, PopoverAnchor } from '../components/Popover.tsx';
 import { Unit } from '../components/Unit.tsx';
 import { MaterialsPanel } from '../materials/MaterialsPanel.tsx';
 import { useFloorStops } from '../model/floor-stops.ts';
+import { NewProjectDialog } from '../projects/NewProjectDialog.tsx';
 import { ProjectsPanel } from '../projects/ProjectsPanel.tsx';
+import { useNewProject } from '../projects/useNewProject.ts';
 import { useShellStore, type PhonePopover } from '../state/shell-store.ts';
 import { BuildStepsPanel } from '../steps/BuildStepsPanel.tsx';
 import { ChatPanel } from './ChatPanel.tsx';
@@ -45,6 +47,8 @@ export function PhoneShell({ project, actions }: ShellProps) {
   const chatRef = useRef<HTMLButtonElement>(null);
   const materialsRef = useRef<HTMLButtonElement>(null);
   const stepsRef = useRef<HTMLButtonElement>(null);
+  const newKey = useNewProject();
+  const resetView = useShellStore((s) => s.resetView);
 
   const toggle = (p: PhonePopover) => (popover === p ? closePopover() : openPopover(p));
   const trigger = (p: PhonePopover) => ({
@@ -76,6 +80,15 @@ export function PhoneShell({ project, actions }: ShellProps) {
               triggerRef={projectRef}
             >
               <div className={styles['project-grid']}>
+                <Key
+                  label="New"
+                  icon="plus"
+                  disabled={newKey.disabled}
+                  onClick={() => {
+                    closePopover();
+                    newKey.onNew();
+                  }}
+                />
                 <Key label="Save" icon="save" onClick={actions.onSave} />
                 <Key
                   label="Load"
@@ -139,7 +152,13 @@ export function PhoneShell({ project, actions }: ShellProps) {
         {panel === 'materials' && <MaterialsPanel variant="phone" triggerRef={materialsRef} />}
         {/* Projects' trigger (Load) is inside the closed popover, so focus returns to Project. */}
         {panel === 'projects' && <ProjectsPanel variant="phone" triggerRef={projectRef} />}
+        {/* New is inside the closed popover too. */}
+        {panel === 'new-project' && <NewProjectDialog variant="phone" triggerRef={projectRef} />}
         {panel === 'steps' && <BuildStepsPanel variant="phone" triggerRef={stepsRef} />}
+
+        <Unit className={styles.reset}>
+          <Key label="Reset view" title="Reset view" icon="reset" iconSize="phone" iconOnly onClick={resetView} />
+        </Unit>
 
         <div className={styles['chat-key']}>
           <Key

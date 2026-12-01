@@ -4,7 +4,7 @@ import type { ProjectsController } from './projects-controller.ts';
 /** What the shell calls: the Projects modal's actions. */
 export type ProjectsActions = Pick<
   ProjectsController,
-  'openProject' | 'newProject' | 'importFile' | 'openSample' | 'prepareList' | 'clearError' | 'signOut'
+  'openProject' | 'newProject' | 'shouldAskBeforeNew' | 'save' | 'importFile' | 'openSample' | 'prepareList' | 'clearError' | 'signOut'
 >;
 
 const ProjectsContext = createContext<ProjectsActions | null>(null);
@@ -17,6 +17,8 @@ export function ProjectsProvider({ controller, children }: { controller: Project
 const INERT: ProjectsActions = {
   openProject: async () => false,
   newProject: async () => {},
+  shouldAskBeforeNew: () => false,
+  save: async () => false,
   importFile: async () => false,
   openSample: async () => false,
   prepareList: async () => {},

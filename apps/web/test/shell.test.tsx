@@ -24,7 +24,7 @@ describe('desktop shell (1440)', () => {
     const banner = screen.getByRole('banner');
     const units = ['File', 'History', 'Panels'].map((name) => within(banner).getByRole('group', { name }));
     expect(units).toHaveLength(3);
-    expect(within(units[0]!).getAllByRole('button').map((b) => b.textContent)).toEqual(['Save', 'Load']);
+    expect(within(units[0]!).getAllByRole('button').map((b) => b.textContent)).toEqual(['New', 'Save', 'Load']);
     expect(within(units[1]!).getAllByRole('button').map((b) => b.textContent)).toEqual(['Undo', 'Redo']);
     expect(within(units[2]!).getAllByRole('button').map((b) => b.textContent)).toEqual(['Materials', 'Steps']);
   });
@@ -113,7 +113,7 @@ describe('desktop shell (1440)', () => {
     const user = userEvent.setup();
     render(<App />);
     const order: string[] = [];
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 16; i++) {
       await user.tab();
       const el = document.activeElement as HTMLElement;
       const name =
@@ -125,12 +125,14 @@ describe('desktop shell (1440)', () => {
       order.push(name || el.tagName.toLowerCase());
     }
     expect(order).toEqual([
+      'New',
       'Save',
       'Load',
       'Undo',
       'Redo',
       'Materials',
       'Steps',
+      'Reset view',
       'slider',
       '3D',
       'Outside',
@@ -147,7 +149,7 @@ describe('desktop shell (1440)', () => {
     const user = userEvent.setup();
     render(<App />);
     expect(screen.queryByRole('button', { name: 'Talk' })).not.toBeInTheDocument();
-    for (let i = 0; i < 13; i++) await user.tab();
+    for (let i = 0; i < 15; i++) await user.tab();
     expect(document.activeElement).toHaveAccessibleName('Send');
     await user.tab();
     expect(document.activeElement).not.toHaveAccessibleName('Talk');
@@ -193,7 +195,7 @@ describe('phone shell (390)', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     const popover = screen.getByRole('dialog', { name: 'Project' });
     expect(trigger).toHaveAttribute('aria-controls', popover.id);
-    expect(within(popover).getAllByRole('button').map((b) => b.textContent)).toEqual(['Save', 'Load', 'Undo', 'Redo']);
+    expect(within(popover).getAllByRole('button').map((b) => b.textContent)).toEqual(['New', 'Save', 'Load', 'Undo', 'Redo']);
     expect(popover).toContainElement(document.activeElement as HTMLElement);
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

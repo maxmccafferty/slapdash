@@ -177,7 +177,7 @@ export class ProjectSession {
     const project = createProject({ name: name ?? NEW_PROJECT_NAME });
     const record: ProjectRecord = {
       id: d.newId(),
-      meta: { name: project.name, named: name !== undefined, createdAt: at, updatedAt: at },
+      meta: { name: project.name, named: name !== undefined, savedByHand: false, createdAt: at, updatedAt: at },
       project,
       history: null,
       chat: emptyChatLog(),
@@ -227,6 +227,14 @@ export class ProjectSession {
 
   get isDirty(): boolean {
     return this.#dirty;
+  }
+
+  /**
+   * True once the user has pressed Save on it. A stored project from before the flag existed
+   * counts as saved by hand, so nothing already kept is ever thrown away by Discard.
+   */
+  get isSavedByHand(): boolean {
+    return this.#meta.savedByHand ?? this.#persisted;
   }
 
   /** True once the project has been written to the store at least once. */
@@ -321,6 +329,7 @@ export class ProjectSession {
       }
       this.#meta = { ...this.#meta, named: true };
     }
+    this.#meta = { ...this.#meta, savedByHand: true };
     this.#dirty = true;
     const out = await this.flush();
     if (!out.ok) return { ok: false, needsName: false, message: out.message };
@@ -417,6 +426,22 @@ export class ProjectSession {
     this.#unsubscribeBus();
     this.#statusListeners.clear();
     return out;
+  }
+
+  /**
+   * New's Discard: stop autosaving and delete this project (record, chat and files) from
+   * the store. A project that was never stored just closes.
+   */
+  async discard(): Promise<void> {
+    this.#closed = true;
+    this.#dirty = false;
+    this.#clearTimer();
+    this.#unsubscribeBus();
+    this.#statusListeners.clear();
+    // Let a save already running finish, so it can't write the record back afterwards.
+    await this.#queue;
+    if (this.#persisted) await this.#deps.store.delete(this.id);
+    this.#persisted = false;
   }
 
   #markDirty(): void {

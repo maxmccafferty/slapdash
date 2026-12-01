@@ -42,6 +42,8 @@ describe('colour contrast of the pairs the shell uses', () => {
     // The held Talk key: ink on signal-pressed is only 3.68:1, so its label turns paper.
     ['paper', 'signal-pressed'],
     ['paper', 'key-dark'],
+    // Discard's label.
+    ['danger', 'paper'],
   ])('text %s on %s is at least 4.5:1', (fg, bg) => {
     expect(ratio(fg, bg)).toBeGreaterThanOrEqual(4.5);
   });

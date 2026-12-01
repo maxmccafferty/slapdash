@@ -5,6 +5,8 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { debugEnabled, exposeDebug } from '../debug.ts';
+import { REDUCED_MOTION_QUERY, RESET_VIEW_MS, tween } from '../hooks/tween.ts';
+import { useMediaQuery } from '../hooks/useMediaQuery.ts';
 import { useModelStore } from '../state/model-store.ts';
 import { useShellStore } from '../state/shell-store.ts';
 import { DrawingSheet } from './DrawingSheet.tsx';
@@ -73,7 +75,35 @@ export function SheetView() {
     }
   }, [state, fit]);
 
+  // Reset view: ease back to the fitted view (at once under reduced motion). Panning or
+  // zooming stops the ease where it is.
+  const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
+  const resetSeq = useShellStore((s) => s.resetViewSeq);
+  const seenReset = useRef(resetSeq);
+  const cancelReset = useRef<() => void>(() => {});
+  useEffect(() => {
+    if (resetSeq === seenReset.current) return;
+    seenReset.current = resetSeq;
+    const el = ref.current;
+    const from = useSheetViewStore.getState().state;
+    if (!el || !from) return;
+    const r = el.getBoundingClientRect();
+    const to = fitView(sheet.viewBox, { width: r.width, height: r.height });
+    useSheetViewStore.getState().setFit(to);
+    cancelReset.current();
+    cancelReset.current = tween(reducedMotion ? 0 : RESET_VIEW_MS, (t) =>
+      useSheetViewStore.getState().set({
+        cx: from.cx + (to.cx - from.cx) * t,
+        cy: from.cy + (to.cy - from.cy) * t,
+        // Geometric, so the zoom feels even.
+        scale: t === 1 ? to.scale : from.scale * (to.scale / from.scale) ** t,
+      }),
+    );
+  }, [resetSeq, sheet.viewBox, reducedMotion]);
+  useEffect(() => () => cancelReset.current(), []);
+
   const update = useCallback((f: (s: ViewState, fit: ViewState, size: Viewport) => ViewState) => {
+    cancelReset.current();
     const { state: s, fit: fs, set } = useSheetViewStore.getState();
     const el = ref.current;
     if (!s || !fs || !el) return;

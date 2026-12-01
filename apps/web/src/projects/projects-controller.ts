@@ -78,13 +78,22 @@ export interface ProjectsController {
   start(search?: string): Promise<void>;
   /** Open a stored project. False (with `error` set) if it couldn't be opened. */
   openProject(id: string): Promise<boolean>;
-  newProject(): Promise<void>;
+  /**
+   * Start a fresh project. `previous` says what happens to the open one: `keep` (the
+   * default, the Projects modal's New card) leaves it in Projects; `discard` deletes it
+   * from the store unless it was saved by hand; `auto` (the New key, no prompt needed)
+   * deletes it only if it is empty and was never saved by hand. Not while a Claude turn
+   * is running, except `keep`.
+   */
+  newProject(opts?: { previous?: NewProjectPrevious }): Promise<void>;
+  /** The New key: true if the open project should be offered Save / Discard first. */
+  shouldAskBeforeNew(): boolean;
   /** Import a .slapdash file as a new project and open it. False (with `error` set) if it was refused. */
   importFile(file: Blob): Promise<boolean>;
   /** Open the shipped sample pool house as a new project. */
   openSample(): Promise<boolean>;
-  /** The Save key: name the project (keeping its name) and save now. */
-  save(): Promise<void>;
+  /** The Save key: name the project (keeping its name) and save now. True if it was saved. */
+  save(): Promise<boolean>;
   /** The Projects modal opened: list, update the open project's picture, then list again. */
   prepareList(): Promise<void>;
   refreshList(): Promise<void>;
@@ -103,6 +112,13 @@ export interface ProjectsController {
   /** Save, wait briefly for sync, sign out on this device and reload to the sign-in card. */
   signOut(): Promise<void>;
   dispose(): Promise<void>;
+}
+
+export type NewProjectPrevious = 'keep' | 'discard' | 'auto';
+
+/** No parts apart from site context. */
+function isEmpty(session: ProjectSession): boolean {
+  return partCount(session.project) === 0;
 }
 
 /** How long sign-out waits for pending changes to reach the cloud. They stay queued on the device either way. */
@@ -161,13 +177,24 @@ export function createProjectsController(deps: ProjectsControllerDeps): Projects
     }
   }
 
-  /** Close the open session (saving it) and make `next` the open project. */
-  async function switchTo(next: ProjectSession): Promise<void> {
+  /**
+   * Close the open session (saving it) and make `next` the open project. With `discard`,
+   * the old project is deleted from the store instead.
+   */
+  async function switchTo(next: ProjectSession, { discard = false }: { discard?: boolean } = {}): Promise<void> {
     const previous = current;
     if (previous && previous !== next) {
-      await captureThumbnail();
       offStatus();
-      await previous.close();
+      if (discard) {
+        try {
+          await previous.discard();
+        } catch (e) {
+          deps.notify?.(`The old project couldn't be deleted. ${describeError(e)}`);
+        }
+      } else {
+        await captureThumbnail();
+        await previous.close();
+      }
     }
     current = next;
     offStatus = next.onStatus(onStatus);
@@ -356,8 +383,21 @@ export function createProjectsController(deps: ProjectsControllerDeps): Projects
       return serial(() => withBusy(() => openById(id)));
     },
 
-    newProject() {
-      return serial(() => withBusy(async () => switchTo(ProjectSession.newProject(sessionDeps))));
+    newProject({ previous = 'keep' } = {}) {
+      return serial(() =>
+        withBusy(async () => {
+          if (previous !== 'keep' && deps.isBusy?.()) return;
+          const open = current;
+          const discard =
+            !!open && !open.isSavedByHand && (previous === 'discard' || (previous === 'auto' && isEmpty(open)));
+          await switchTo(ProjectSession.newProject(sessionDeps), { discard });
+          if (discard) await refreshList();
+        }),
+      );
+    },
+
+    shouldAskBeforeNew() {
+      return !!current && !isEmpty(current) && !current.isSavedByHand;
     },
 
     importFile(file) {
@@ -393,9 +433,10 @@ export function createProjectsController(deps: ProjectsControllerDeps): Projects
 
     async save() {
       const session = current;
-      if (!session) return;
+      if (!session) return false;
       const result = await session.save({ name: session.project.name });
       deps.notify?.(result.ok ? result.message : result.needsName ? 'Give the project a name to save it.' : result.message);
+      return result.ok;
     },
 
     async prepareList() {

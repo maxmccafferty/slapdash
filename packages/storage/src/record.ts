@@ -7,6 +7,7 @@ import type { ProjectRecord, ProjectSummary } from './types.ts';
 export const zProjectMeta = z.strictObject({
   name: z.string(),
   named: z.boolean(),
+  savedByHand: z.boolean().optional(),
   createdAt: z.number(),
   updatedAt: z.number(),
 });

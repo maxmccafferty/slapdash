@@ -20,6 +20,8 @@ function stub(): ProjectsActions {
   return {
     openProject: vi.fn(async () => true),
     newProject: vi.fn(async () => {}),
+    shouldAskBeforeNew: vi.fn(() => false),
+    save: vi.fn(async () => true),
     importFile: vi.fn(async () => true),
     openSample: vi.fn(async () => true),
     prepareList: vi.fn(async () => {}),

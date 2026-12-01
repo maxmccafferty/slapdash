@@ -12,7 +12,8 @@ export interface KeyProps extends Omit<ComponentPropsWithRef<'button'>, 'childre
   latched?: boolean;
   /** The latched look without `aria-pressed` (popover triggers, which use `aria-expanded`). */
   active?: boolean;
-  tone?: 'light' | 'dark' | 'signal';
+  /** `danger`: a key that deletes something (Discard). */
+  tone?: 'light' | 'dark' | 'signal' | 'danger';
 }
 
 /** A white key inside a unit. React 19 passes `ref` through as a prop. */
@@ -34,6 +35,7 @@ export function Key({
     (latched || active) && styles.latched,
     tone === 'dark' && styles.dark,
     tone === 'signal' && styles.signal,
+    tone === 'danger' && styles.danger,
     className,
   ]
     .filter(Boolean)
